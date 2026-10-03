@@ -12,11 +12,13 @@ import com.sachin.eventplatform.user.entity.User;
 import com.sachin.eventplatform.user.mapper.UserMapper;
 import com.sachin.eventplatform.user.repository.RoleRepository;
 import com.sachin.eventplatform.user.repository.UserRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -65,5 +67,14 @@ public class UserService {
 
         return new LoginResponse(accessToken, refreshToken, "Bearer");
 
+    }
+
+    @Transactional(readOnly = true)
+    public RegisterResponse getCurrentUser(UUID userId){
+        User user = userRepository.findById(userId).orElseThrow(()->{
+            return new IllegalArgumentException("User not found");
+        });
+
+        return userMapper.toRegisterResponse(user);
     }
 }

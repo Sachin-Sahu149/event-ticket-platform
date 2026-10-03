@@ -9,7 +9,10 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -31,12 +34,23 @@ public class AuthController {
         return ResponseEntity.ok(loginResponse);
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<RegisterResponse> getCurrentUser(Authentication authentication) {
+        UUID userId = (UUID) authentication.getPrincipal();
+        return ResponseEntity.ok(userService.getCurrentUser(userId));
+    }
+
     // to test
     @GetMapping("/test")
     public ResponseEntity<String> test(){
         return ResponseEntity.status(HttpStatus.CREATED).body("Root level server");
     }
 }
+
+/***
+    Done the authication
+
+ */
 
 
 
