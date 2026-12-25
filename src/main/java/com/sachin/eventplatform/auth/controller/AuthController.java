@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,14 +22,14 @@ public class AuthController {
     private final UserService userService;
 
     @PostMapping("/register")
-    public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request){
+    public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
         System.out.println("reached the server ");
         RegisterResponse response = userService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request){
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         LoginResponse loginResponse = userService.login(request);
 //        return ResponseEntity.status(HttpStatus.CREATED).body(loginResponse);
         return ResponseEntity.ok(loginResponse);
@@ -41,9 +42,12 @@ public class AuthController {
     }
 
     // to test
-    @GetMapping("/test")
-    public ResponseEntity<String> test(){
-        return ResponseEntity.status(HttpStatus.CREATED).body("Root level server");
+
+    @GetMapping("/admin-test")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<String> test() {
+        System.out.println("admin-test , controller ");
+        return ResponseEntity.status(HttpStatus.CREATED).body("Admin Access Successful");
     }
 }
 

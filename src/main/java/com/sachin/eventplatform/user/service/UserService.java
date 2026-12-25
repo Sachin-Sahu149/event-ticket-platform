@@ -18,7 +18,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -41,7 +43,7 @@ public class UserService {
                 .name(request.name().trim())
                 .email(request.email().trim())
                 .phone(request.phoneNumber())
-                .passwardHash(passwordEncoder.encode(request.password()))
+                .passwordHash(passwordEncoder.encode(request.password()))
                 .emailVerified(false)
                 .enabled(true)
                 .build();
@@ -55,23 +57,23 @@ public class UserService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() ->
                         new BadCredentialsException("Invalid email or password"));
-        if (!passwordEncoder.matches(request.password(), user.getPasswardHash())) {
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BadCredentialsException("Invalid email or password");
         }
         if (!user.isEnabled()) {
             throw new IllegalStateException("User account is disabled ");
         }
-
-        String accessToken = jwtService.generateAcessToken(user.getId(), email);
-        String refreshToken = jwtService.generateRefreshToken(user.getId(), email);
+        Set<RoleName> roles = user.getRoles().stream().map(Role::getName).collect(Collectors.toSet());
+        String accessToken = jwtService.generateAccessToken(user.getId(), email, roles);
+        String refreshToken = jwtService.generateRefreshToken(user.getId(), email, roles);
 
         return new LoginResponse(accessToken, refreshToken, "Bearer");
 
     }
 
     @Transactional(readOnly = true)
-    public RegisterResponse getCurrentUser(UUID userId){
-        User user = userRepository.findById(userId).orElseThrow(()->{
+    public RegisterResponse getCurrentUser(UUID userId) {
+        User user = userRepository.findById(userId).orElseThrow(() -> {
             return new IllegalArgumentException("User not found");
         });
 

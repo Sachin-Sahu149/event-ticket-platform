@@ -3,7 +3,6 @@ package com.sachin.eventplatform.user.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -24,10 +23,10 @@ public class User {
     private UUID id;
     @Column(nullable = false, length = 100)
     private String name;
-    @Column(nullable = false, unique = true, length = 255)
+    @Column(nullable = false,length = 255)
     private String email;
     @Column(nullable = false, name = "password_hash")
-    private String passwardHash;
+    private String passwordHash;
     @Column(length = 20)
     private String phone;
 
@@ -45,10 +44,14 @@ public class User {
     @Builder.Default
     private LocalDateTime updatedAt = LocalDateTime.now();
 
-    @ManyToMany(fetch = FetchType.LAZY)
+    @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "role_id"))
     @Builder.Default
     private Set<Role> roles = new HashSet<>();
 
+    @PreUpdate
+    public void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 }

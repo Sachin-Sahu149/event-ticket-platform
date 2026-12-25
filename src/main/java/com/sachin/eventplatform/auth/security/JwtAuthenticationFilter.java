@@ -2,6 +2,7 @@ package com.sachin.eventplatform.auth.security;
 
 
 import com.sachin.eventplatform.common.LoggerFactoryUtil;
+import com.sachin.eventplatform.user.entity.RoleName;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -10,6 +11,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -38,12 +41,28 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             if (jwtService.isTokenValid(token) && SecurityContextHolder.getContext().getAuthentication() == null) {
+
+                logger.info("token = " + token);
                 Claims claims = jwtService.extractAllClaims(token);
                 UUID userId = UUID.fromString(claims.getSubject());
-                var authentication = new UsernamePasswordAuthenticationToken(userId, null, List.of());
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+//                logger.info("user Id : " + userId);
+                List<String> roles = claims.get("roles",List.class);
+                logger.info("roles = " + roles);
+                List<SimpleGrantedAuthority> authorities = roles.stream().map(role->new SimpleGrantedAuthority("ROLE_"+role)).toList();
+                var authentication = new UsernamePasswordAuthenticationToken(userId, null,authorities);
+
+                logger.info("user Id : " + userId);
+                logger.info("Authorities : " + authorities);
+                logger.info("Authentication : " + authentication);
+
+                SecurityContext context =SecurityContextHolder.createEmptyContext();
+                context.setAuthentication(authentication);
+
+                SecurityContextHolder.setContext(context);
+//                SecurityContextHolder.getContext().setAuthentication(authentication);
             }
         } catch (Exception e) {
+            logger.error("JWT authentication failed", e);
             SecurityContextHolder.clearContext();
         }
 
